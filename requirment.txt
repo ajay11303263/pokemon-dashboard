@@ -1,0 +1,107 @@
+import streamlit as st
+import pandas as pd
+import sqlite3
+import matplotlib.pyplot as plt
+
+
+# =========================
+# PAGE CONFIG
+# =========================
+st.set_page_config(page_title="Pokemon Dashboard", layout="wide")
+
+st.title("⚡ Pokémon Analytics Dashboard")
+
+# =========================
+# LOAD DATA FROM SQLITE
+# =========================
+conn = sqlite3.connect("pokemon.db")
+df = pd.read_sql("SELECT * FROM pokemon", conn)
+
+# =========================
+# SIDEBAR FILTERS
+# =========================
+st.sidebar.header("Filters")
+
+types = df["Type_1"].dropna().unique()
+selected_type = st.sidebar.selectbox("Select Pokémon Type", ["All"] + list(types))
+
+legendary_filter = st.sidebar.checkbox("Show Only Legendary Pokémon")
+
+# =========================
+# APPLY FILTERS
+# =========================
+filtered_df = df.copy()
+
+if selected_type != "All":
+    filtered_df = filtered_df[filtered_df["Type_1"] == selected_type]
+
+if legendary_filter:
+    filtered_df = filtered_df[filtered_df["Legendary"] == 1]
+
+# =========================
+# KPIs
+# =========================
+col1, col2, col3 = st.columns(3)
+
+col1.metric("Total Pokémon", len(filtered_df))
+col2.metric("Avg Attack", round(filtered_df["Attack"].mean(), 2))
+col3.metric("Avg Speed", round(filtered_df["Speed"].mean(), 2))
+
+# =========================
+# DATA TABLE
+# =========================
+st.subheader("📋 Pokémon Data")
+st.dataframe(filtered_df)
+
+# =========================
+# CHART 1 - TOP 10 ATTACK
+# =========================
+st.subheader("🔥 Top 10 Strongest Pokémon")
+
+top_attack = filtered_df.sort_values("Attack", ascending=False).head(10)
+
+fig1, ax1 = plt.subplots()
+ax1.bar(top_attack["Name"], top_attack["Attack"])
+plt.xticks(rotation=90)
+st.pyplot(fig1)
+
+# =========================
+# CHART 2 - TYPE DISTRIBUTION
+# =========================
+st.subheader("📊 Type Distribution")
+
+type_counts = filtered_df["Type_1"].value_counts().head(10)
+
+fig2, ax2 = plt.subplots()
+ax2.pie(type_counts, labels=type_counts.index, autopct="%1.1f%%")
+st.pyplot(fig2)
+
+# =========================
+# CHART 3 - SPEED VS ATTACK
+# =========================
+st.subheader("⚡ Speed vs Attack")
+
+fig3, ax3 = plt.subplots()
+ax3.scatter(filtered_df["Speed"], filtered_df["Attack"])
+ax3.set_xlabel("Speed")
+ax3.set_ylabel("Attack")
+st.pyplot(fig3)
+
+# =========================
+# FOOTER INSIGHT
+# =========================
+st.markdown("---")
+st.write("💡 Insight: This dashboard helps analyze Pokémon strength, speed, and type distribution using SQL + Pandas + Streamlit.")
+import streamlit as st
+import pandas as pd
+
+st.set_page_config(page_title="Pokemon Dashboard", layout="wide")
+
+st.title("⚡ Pokémon Dashboard")
+
+# Load CSV
+df = pd.read_csv("Pokemon.csv")
+
+st.write(df.head())
+
+st.success("App is running successfully 🚀")
